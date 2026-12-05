@@ -6,7 +6,7 @@ from contextlib import closing
 from pathlib import Path
 from unittest.mock import patch
 
-from chain import CoreUTXO, double_sha, scan_block
+from chain import BatchOutspends, CoreUTXO, double_sha, scan_block
 from monitor import Store
 from server import REGISTRY, outputs
 
@@ -37,6 +37,14 @@ class RegistryTests(unittest.TestCase):
             self.assertEqual(finney['spendTxid'], SPENDER)
             self.assertEqual(outputs(db, {'q':[finney['address']]})['total'], 1)
             self.assertEqual(outputs(db, {'q':['%']})['total'], 0)
+
+    def test_batched_explorer_requires_valid_entries_for_every_reward(self):
+        rows = [{"txid": "a"*64, "height": 3, "vout": 0}, {"txid": "b"*64, "height": 9, "vout": 0}]
+        with patch("chain.fetch", side_effect=["anchor", [[{"spent": False}], [{"spent": True}]], [[]]]):
+            verifier = BatchOutspends("https://example.invalid", {"height": 100000, "hash": "anchor"})
+            self.assertEqual(verifier.unspent_heights(rows), {3})
+            with self.assertRaisesRegex(ValueError, "Incomplete"):
+                verifier.unspent_heights(rows)
 
     def test_core_requires_exact_script_and_ignores_unconfirmed_spends(self):
         with closing(self.store.connect()) as db:

@@ -12,6 +12,7 @@ from decimal import Decimal
 EXPLORERS = os.getenv("ESPLORA_URLS", "https://blockstream.info/api,https://mempool.space/api").split(",")
 ELECTRUM_HOSTS = os.getenv("ELECTRUM_HOSTS", "electrum.acinq.co:50002,electrum.blockstream.info:50002").split(",")
 CORE_URL = os.getenv("BITCOIN_RPC_URL", "https://bitcoin-rpc.publicnode.com")
+BATCH_EXPLORER = os.getenv("BATCH_ESPLORA_URL", "" if "BITCOIN_RPC_URL" in os.environ or "ESPLORA_URLS" in os.environ else "https://mempool.space/api")
 GENESIS_HASH = "000000000019d6689c085ae165831e934ff763ae46a2a6c172b3f1b60a8ce26f"
 
 
@@ -96,6 +97,31 @@ def scan_block(raw, block_hash, parent_hash, watched):
     if txids[0] != header[36:68]:
         raise ValueError("Transaction tree does not match the block header")
     return block_time, spends
+
+
+class BatchOutspends:
+    """mempool's indexed outspend endpoint accepts up to 50 transaction IDs per read."""
+    def __init__(self, url, anchor):
+        self.url = url
+        if fetch(url, f"/block-height/{anchor['height']}", "text") != anchor["hash"]:
+            raise ValueError("Batch explorer and indexed checkpoints differ")
+
+    def unspent_heights(self, rows):
+        txids = ",".join(row["txid"] for row in rows)
+        result = fetch(self.url, "/txs/outspends?txids=" + txids)
+        if not isinstance(result, list) or len(rows) != len(result):
+            raise ValueError("Incomplete batch of transaction outputs")
+        unspent = set()
+        for row, outputs in zip(rows, result):
+            # All registry transactions have one output, verified by the archive builder.
+            if not isinstance(outputs, list) or len(outputs) != 1:
+                raise ValueError("Unrecognized transaction output count")
+            state = outputs[row["vout"]]["spent"]
+            if state is False:
+                unspent.add(row["height"])
+            elif state is not True:
+                raise ValueError("Invalid outspend flag")
+        return unspent
 
 
 class CoreUTXO:

@@ -11,7 +11,7 @@ from collections import Counter, defaultdict
 from contextlib import closing, nullcontext
 from datetime import datetime, timezone
 
-from chain import CORE_URL, ELECTRUM_HOSTS, EXPLORERS, CoreUTXO, Electrum, fetch, scan_block
+from chain import BATCH_EXPLORER, CORE_URL, ELECTRUM_HOSTS, EXPLORERS, BatchOutspends, CoreUTXO, Electrum, fetch, scan_block
 
 LOG = logging.getLogger("monitor")
 
@@ -203,7 +203,15 @@ class Store:
             db.executemany("UPDATE outputs SET status='spent',spendTxid=?,spendHeight=?,spendTime=? WHERE height=? AND status='unknown'", spent)
 
     def bootstrap(self):
-        endpoints = ([("core", CORE_URL)] if CORE_URL else []) + [("electrum", host) for host in ELECTRUM_HOSTS if host]
+        endpoints = []
+        if BATCH_EXPLORER:
+            endpoints.append(("batch", BATCH_EXPLORER, 50))
+        if CORE_URL:
+            endpoints.append(("core", CORE_URL, 64))
+        for host in filter(None, ELECTRUM_HOSTS):
+            endpoints.append(("electrum", host, 20 if host.startswith("electrum.blockstream.info:") else 64))
+        if not endpoints:
+            endpoints.append(("explorer", "", 3))
         index = failures = 0
         with closing(self.connect()) as db:
             while True:
@@ -211,9 +219,11 @@ class Store:
                 if not anchor or not db.execute("SELECT 1 FROM outputs WHERE status='unknown' LIMIT 1").fetchone():
                     time.sleep(5 if not anchor else 30)
                     continue
-                kind, endpoint = endpoints[index % len(endpoints)] if endpoints else ("explorer", "")
+                kind, endpoint, batch_size = endpoints[index % len(endpoints)]
                 try:
-                    if kind == "core":
+                    if kind == "batch":
+                        provider = nullcontext(BatchOutspends(endpoint, anchor))
+                    elif kind == "core":
                         provider = nullcontext(CoreUTXO(endpoint, anchor))
                     elif kind == "electrum":
                         provider = Electrum(endpoint)
@@ -222,7 +232,6 @@ class Store:
                     with provider as peer:
                         if kind == "electrum":
                             peer.check_chain(anchor["height"], anchor["hash"])
-                        batch_size = 3 if not peer else 20 if endpoint.startswith("electrum.blockstream.info:") else 64
                         for _ in range(50):
                             rows = db.execute("SELECT * FROM outputs WHERE status='unknown' ORDER BY height LIMIT ?", (batch_size,)).fetchall()
                             if not rows:
