@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111312">
+  <meta name="description" content="Explore the evidence behind Bitcoin's earliest mining rewards and watch confirmed spends from Satoshi-linked outputs.">
+  <title>Satoshi Observatory · Wallet overview</title>
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./styles.css">
+  <script defer src="./app.js"></script>
+</head>
+<body>
+<svg aria-hidden="true" class="symbols" xmlns="http://www.w3.org/2000/svg"><defs>
+<symbol id="i-grid" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="6.5" height="6.5" rx="1.3"/><rect x="14" y="3.5" width="6.5" height="6.5" rx="1.3"/><rect x="3.5" y="14" width="6.5" height="6.5" rx="1.3"/><rect x="14" y="14" width="6.5" height="6.5" rx="1.3"/></symbol>
+<symbol id="i-bitcoin" viewBox="0 0 24 24"><path d="M7 6.5h7.3a3.1 3.1 0 0 1 0 6H8m1-6V19m-2.5 0H15a3.5 3.5 0 0 0 0-7H9.5M11 4v2.5m3-2.5v2.5m-3 13V22m3-2.5V22"/></symbol>
+<symbol id="i-stack" viewBox="0 0 24 24"><path d="m3 8 9-5 9 5-9 5-9-5Zm0 4.5 9 5 9-5M3 17l9 5 9-5"/></symbol>
+<symbol id="i-box" viewBox="0 0 24 24"><path d="m3.5 7.2 8.5-5 8.5 5v10l-8.5 5-8.5-5v-10Zm0 0L12 12l8.5-4.8M12 12v10"/></symbol>
+<symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/></symbol>
+<symbol id="i-pulse" viewBox="0 0 24 24"><path d="M2 12h5l3-8 4 16 3-8h5"/></symbol>
+<symbol id="i-orbit" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/><ellipse cx="12" cy="12" rx="11" ry="3.4" transform="rotate(-42 12 12)"/></symbol>
+<symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20h17M7 16v-5m5 5V4m5 12V8"/></symbol>
+<symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v5l3 1.8"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.8"/><path d="m16 16 5 5"/></symbol>
+<symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+<symbol id="i-down" viewBox="0 0 24 24"><path d="m6.5 9.5 5.5 5 5.5-5"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+<symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></symbol>
+<symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></symbol>
+<symbol id="i-book" viewBox="0 0 24 24"><path d="M3 5.5c3-1 6-.8 9 1.2 3-2 6-2.2 9-1.2V19c-3-1-6-.8-9 1-3-1.8-6-2-9-1V5.5Zm9 1.2V20"/></symbol>
+<symbol id="i-external" viewBox="0 0 24 24"><path d="M14 4h6v6m0-6-10 10m0-9H5v14h14v-5"/></symbol>
+<symbol id="i-key" viewBox="0 0 24 24"><circle cx="9" cy="9" r="5.5"/><path d="m13 13 7.5 7.5M16.5 16.5l2.5-2.5M19 19l2-2"/></symbol>
+<symbol id="i-send" viewBox="0 0 24 24"><path d="m5 12 6-6m-6 6h7m-7 0V5m14 7-6 6m6-6h-7m7 0v7"/></symbol>
+<symbol id="i-git" viewBox="0 0 24 24"><circle cx="6" cy="5" r="2.5"/><circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="6" r="2.5"/><path d="M6 7.5v9M6 15c7 0 12-2 12-6.5"/></symbol>
+</defs></svg>
+<a class="skip" href="#main">Skip to dashboard</a>
+<header class="topbar"><div class="shell nav-shell">
+  <a href="#overview" class="brand"><img src="./favicon.svg" alt="" width="39" height="39"><span>Satoshi <b>Observatory</b></span></a>
+  <nav aria-label="Main navigation"><a class="nav-link active" href="#overview">Overview</a><a class="nav-link" href="#registry">Registry</a><button class="nav-link" data-method>Methodology</button></nav>
+  <div class="network-label"><span class="bitcoin-icon">₿</span>Bitcoin mainnet</div>
+</div></header>
+<main class="shell" id="main">
+<section class="intro" id="overview">
+  <div><h1>Wallet overview</h1><p>Track early Bitcoin rewards with historical ties to Satoshi or a tentative Patoshi pattern attribution.</p></div>
+  <div class="sync"><span class="sync-state" id="network-state"><i></i>Connecting</span><span id="checked-at">Checking chain tip…</span></div>
+</section>
+<div id="overview-error" class="notice" role="status" hidden></div>
+<section class="metrics" aria-label="Tracking summary">
+  <article class="metric"><span class="metric-label"><svg><use href="#i-stack"/></svg>Tracked outputs</span><strong id="metric-outputs">—</strong><span id="metric-outputs-note">Early coinbase rewards</span></article>
+  <article class="metric"><span class="metric-label"><svg><use href="#i-bitcoin"/></svg>Original rewards</span><strong><span id="metric-issued">—</span><small> BTC</small></strong><span>Includes the 50 BTC genesis reward</span></article>
+  <article class="metric"><span class="metric-label"><svg><use href="#i-lock"/></svg>Verified unspent</span><strong><span id="metric-unspent">—</span><small> BTC</small></strong><span id="metric-unspent-note">Checking spend coverage</span></article>
+  <article class="metric"><span class="metric-label"><svg><use href="#i-box"/></svg>Chain tip</span><strong id="metric-tip">—</strong><span id="metric-tip-note">Bitcoin mainnet block</span></article>
+</section>
+<div class="visual-row">
+<section class="panel atlas" aria-labelledby="atlas-title">
+  <div class="panel-head"><div class="heading-with-icon"><span class="panel-icon"><svg><use href="#i-orbit"/></svg></span><h2 id="atlas-title">Mining activity</h2></div>
+    <div class="view-toggle" aria-label="Chart view"><button id="orbit-view" aria-pressed="true" title="Orbital calendar"><svg><use href="#i-orbit"/></svg><span>Orbit</span></button><button id="bars-view" aria-pressed="false" title="Monthly bar chart"><svg><use href="#i-chart"/></svg><span>Monthly</span></button></div>
+  </div>
+  <div class="atlas-body">
+    <div class="plot"><svg id="mining-chart" viewBox="0 0 390 256" role="img" aria-labelledby="chart-title chart-desc"><title id="chart-title">Mining activity</title><desc id="chart-desc">Loading tracked mining rewards.</desc></svg></div>
+    <div class="plot-notes"><span class="overline" id="chart-type">Orbital calendar</span><h3 id="chart-period">Early mining</h3><p id="chart-help">Each ring is a month. Brighter segments mark days with more tracked rewards.</p>
+      <label class="sr-only" for="month-select">Highlight a month</label><span class="select-wrap chart-select"><select id="month-select"><option value="">All months</option></select><svg><use href="#i-down"/></svg></span>
+      <div class="chart-key" id="chart-key"><span>Fewer</span><i></i><span>More</span></div>
+    </div>
+  </div>
+</section>
+<section class="panel movement" aria-labelledby="activity-title">
+  <div class="panel-head"><div class="heading-with-icon"><span class="panel-icon"><svg><use href="#i-pulse"/></svg></span><h2 id="activity-title">Latest known spends</h2></div><span class="secondary-mono">Confirmed</span></div>
+  <div id="activity-list" class="activity-list"><p class="empty-message">Checking confirmed spends…</p></div>
+  <button id="all-spends" class="panel-action">View spent outputs<svg><use href="#i-chevron"/></svg></button>
+</section>
+</div>
+<section id="registry" class="panel registry" aria-labelledby="registry-title">
+  <div class="registry-heading"><div><div class="heading-with-icon"><span class="panel-icon"><svg><use href="#i-grid"/></svg></span><h2 id="registry-title">Output registry</h2><span class="count-tag" id="registry-count" hidden></span></div><p>Inspect the mining reward, attribution evidence and spend status for each output.</p></div><a class="button compact" href="./registry.json.gz" download><svg><use href="#i-download"/></svg>Dataset</a></div>
+  <div class="controls">
+    <label class="search"><svg><use href="#i-search"/></svg><input type="search" id="search" placeholder="Search address, block or transaction" aria-label="Search by address, block height or transaction ID" autocomplete="off" spellcheck="false"></label>
+    <div class="filters"><label class="select-wrap"><span class="sr-only">Attribution</span><select id="attribution"><option value="all">All attributions</option><option value="pattern">Patoshi pattern</option><option value="historical">Historical link</option><option value="genesis">Genesis block</option></select><svg><use href="#i-down"/></svg></label>
+    <label class="select-wrap"><span class="sr-only">Spend status</span><select id="status"><option value="all">All statuses</option><option value="unspent">Unspent</option><option value="spent">Spent</option><option value="unknown">Unchecked</option><option value="unspendable">Unspendable</option></select><svg><use href="#i-down"/></svg></label></div>
+  </div>
+  <div class="table-scroll"><table><thead><tr><th scope="col">Output address</th><th scope="col">Block</th><th scope="col">Attribution</th><th scope="col" class="amount">Reward</th><th scope="col">Status</th><th scope="col"><span class="sr-only">Details</span></th></tr></thead><tbody id="results"><tr><td colspan="6" class="table-message">Loading outputs…</td></tr></tbody></table></div>
+  <div class="pagination"><span id="page-info" aria-live="polite">Loading registry…</span><div><button class="button" id="prev" disabled aria-label="Previous page"><svg class="reverse"><use href="#i-chevron"/></svg></button><button class="button" id="next" disabled aria-label="Next page"><svg><use href="#i-chevron"/></svg></button></div></div>
+</section>
+<footer><span><i class="foot-mark">₿</i>Satoshi Observatory</span><div><button data-method>Methodology</button><a href="https://github.com/nch7/satoshi-observatory" target="_blank" rel="noopener noreferrer">Source code<svg><use href="#i-git"/></svg></a></div></footer>
+</main>
+<dialog id="method-dialog" aria-labelledby="method-title"><div class="dialog-top"><span class="dialog-symbol"><svg><use href="#i-book"/></svg></span><button class="icon-button" data-close aria-label="Close methodology"><svg><use href="#i-x"/></svg></button></div>
+<h2 id="method-title">Attribution methodology</h2><p class="dialog-lead">Bitcoin records outputs and signatures. Connecting a miner to a person requires evidence beyond the chain.</p>
+<div class="method-group"><h3>Genesis block</h3><p>Satoshi published Bitcoin’s first block. Its 50 BTC subsidy was never added to the spendable set. Transfers later sent to the related address fall outside this registry.</p></div>
+<div class="method-group"><h3>Historical link</h3><p>The reward in block 9 funded the first peer-to-peer Bitcoin payment. Hal Finney identified Satoshi as the sender of the 10 BTC test payment.</p></div>
+<div class="method-group"><h3>Patoshi pattern</h3><p>Researchers identified a distinctive mining pattern in early blocks. This registry includes the published candidate set. Its size and the miner’s identity remain disputed.</p></div>
+<div class="method-group"><h3>What the monitor tracks</h3><p>Each record represents one original coinbase output. Its address is a conventional encoding of the public key used in the early pay-to-public-key script. Confirmed spends, incoming address donations and change outputs are distinct events. Only spends of the original reward change its status here.</p><p id="method-coverage"></p></div>
+<h3 class="source-title">Sources and further reading</h3><ul class="source-list" id="source-list"></ul></dialog>
+<dialog id="detail-dialog" aria-labelledby="detail-title"><div class="dialog-top"><span class="dialog-symbol"><svg><use href="#i-key"/></svg></span><button class="icon-button" data-close aria-label="Close output details"><svg><use href="#i-x"/></svg></button></div><div id="detail-content"></div></dialog>
+</body></html>

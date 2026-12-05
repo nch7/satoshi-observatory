@@ -1,0 +1,4 @@
+redir /satoshi /satoshi/ permanent
+handle_path /satoshi/* {
+    reverse_proxy satoshi-observatory:8080
+}
