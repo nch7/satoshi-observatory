@@ -1,10 +1,12 @@
+import json
 import tempfile
+from io import BytesIO
 import unittest
 from contextlib import closing
 from pathlib import Path
 from unittest.mock import patch
 
-from chain import double_sha, scan_block
+from chain import CoreUTXO, double_sha, scan_block
 from monitor import Store
 from server import REGISTRY, outputs
 
@@ -35,6 +37,25 @@ class RegistryTests(unittest.TestCase):
             self.assertEqual(finney['spendTxid'], SPENDER)
             self.assertEqual(outputs(db, {'q':[finney['address']]})['total'], 1)
             self.assertEqual(outputs(db, {'q':['%']})['total'], 0)
+
+    def test_core_requires_exact_script_and_ignores_unconfirmed_spends(self):
+        with closing(self.store.connect()) as db:
+            rows = db.execute('SELECT * FROM outputs WHERE height IN (3,9) ORDER BY height').fetchall()
+        anchor = {'height': 100000, 'hash': '11' * 32}
+        coin = {'bestblock': anchor['hash'], 'confirmations': 99998, 'coinbase': True,
+                'value': 50, 'scriptPubKey': {'hex': '41' + rows[0]['pubkey'] + 'ac'}}
+        def rpc(request, timeout):
+            calls = json.loads(request.data)
+            self.assertEqual(calls[0]['params'], [anchor['height']])
+            self.assertEqual(calls[1]['params'], [rows[0]['txid'], 0, False])
+            body = [{'id': 9, 'result': None}, {'id': -1, 'result': anchor['hash']}, {'id': 3, 'result': coin}]
+            return BytesIO(json.dumps(body).encode())
+        with patch('chain.urllib.request.urlopen', side_effect=rpc):
+            verifier = CoreUTXO('https://example.invalid', anchor)
+            self.assertEqual(verifier.unspent_heights(rows), {3})
+            coin['scriptPubKey']['hex'] = '51'
+            with self.assertRaisesRegex(ValueError, 'does not match'):
+                verifier.unspent_heights(rows)
 
     def test_parse_real_block_170(self):
         raw = bytes.fromhex((HERE / 'block170.hex').read_text())

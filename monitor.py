@@ -8,10 +8,10 @@ import struct
 import threading
 import time
 from collections import Counter, defaultdict
-from contextlib import closing
+from contextlib import closing, nullcontext
 from datetime import datetime, timezone
 
-from chain import ELECTRUM_HOSTS, EXPLORERS, Electrum, fetch, scan_block
+from chain import CORE_URL, ELECTRUM_HOSTS, EXPLORERS, CoreUTXO, Electrum, fetch, scan_block
 
 LOG = logging.getLogger("monitor")
 
@@ -173,8 +173,8 @@ class Store:
                 current = (current + 1) % len(EXPLORERS)
                 time.sleep(5)
 
-    def bootstrap_rows(self, db, rows, electrum, base, anchor):
-        confirmed_unspent = electrum.unspent_heights(rows) if electrum else set()
+    def bootstrap_rows(self, db, rows, verifier, base, anchor):
+        confirmed_unspent = verifier.unspent_heights(rows) if verifier else set()
         if len(confirmed_unspent) != len(rows):
             h = anchor["height"]
             if fetch(base, f"/block-height/{h}", "text") != anchor["hash"]:
@@ -203,6 +203,7 @@ class Store:
             db.executemany("UPDATE outputs SET status='spent',spendTxid=?,spendHeight=?,spendTime=? WHERE height=? AND status='unknown'", spent)
 
     def bootstrap(self):
+        endpoints = ([("core", CORE_URL)] if CORE_URL else []) + [("electrum", host) for host in ELECTRUM_HOSTS if host]
         index = failures = 0
         with closing(self.connect()) as db:
             while True:
@@ -210,22 +211,30 @@ class Store:
                 if not anchor or not db.execute("SELECT 1 FROM outputs WHERE status='unknown' LIMIT 1").fetchone():
                     time.sleep(5 if not anchor else 30)
                     continue
+                kind, endpoint = endpoints[index % len(endpoints)] if endpoints else ("explorer", "")
                 try:
-                    with Electrum(ELECTRUM_HOSTS[index % len(ELECTRUM_HOSTS)]) as peer:
-                        peer.check_chain(anchor["height"], anchor["hash"])
-                        batch_size = 20 if peer.host == "electrum.blockstream.info" else 64
+                    if kind == "core":
+                        provider = nullcontext(CoreUTXO(endpoint, anchor))
+                    elif kind == "electrum":
+                        provider = Electrum(endpoint)
+                    else:
+                        provider = nullcontext(None)
+                    with provider as peer:
+                        if kind == "electrum":
+                            peer.check_chain(anchor["height"], anchor["hash"])
+                        batch_size = 3 if not peer else 20 if endpoint.startswith("electrum.blockstream.info:") else 64
                         for _ in range(50):
                             rows = db.execute("SELECT * FROM outputs WHERE status='unknown' ORDER BY height LIMIT ?", (batch_size,)).fetchall()
                             if not rows:
                                 break
                             self.bootstrap_rows(db, rows, peer, EXPLORERS[index % len(EXPLORERS)], anchor)
-                            time.sleep(0.3)
+                            time.sleep(0.65)
                     failures = 0
                 except Exception as error:
-                    LOG.warning("Historical verification failed (%s): %s", ELECTRUM_HOSTS[index % len(ELECTRUM_HOSTS)], error)
+                    LOG.warning("Historical %s verification failed: %s", kind, error)
                     failures += 1
                     index += 1
-                    if failures >= len(ELECTRUM_HOSTS):
+                    if failures >= len(endpoints):
                         try:
                             # An HTTPS-only deployment can still establish a complete baseline.
                             rows = db.execute("SELECT * FROM outputs WHERE status='unknown' ORDER BY height LIMIT 3").fetchall()

@@ -7,9 +7,11 @@ import ssl
 import struct
 import time
 import urllib.request
+from decimal import Decimal
 
 EXPLORERS = os.getenv("ESPLORA_URLS", "https://blockstream.info/api,https://mempool.space/api").split(",")
 ELECTRUM_HOSTS = os.getenv("ELECTRUM_HOSTS", "electrum.acinq.co:50002,electrum.blockstream.info:50002").split(",")
+CORE_URL = os.getenv("BITCOIN_RPC_URL", "https://bitcoin-rpc.publicnode.com")
 GENESIS_HASH = "000000000019d6689c085ae165831e934ff763ae46a2a6c172b3f1b60a8ce26f"
 
 
@@ -94,6 +96,43 @@ def scan_block(raw, block_hash, parent_hash, watched):
     if txids[0] != header[36:68]:
         raise ValueError("Transaction tree does not match the block header")
     return block_time, spends
+
+
+class CoreUTXO:
+    """Direct confirmed UTXO reads from Bitcoin Core, matched to the indexed chain."""
+    def __init__(self, url, anchor):
+        self.url = url
+        self.anchor = anchor
+
+    def unspent_heights(self, rows):
+        calls = [{"jsonrpc": "2.0", "id": -1, "method": "getblockhash", "params": [self.anchor["height"]]}]
+        calls.extend({"jsonrpc": "2.0", "id": r["height"], "method": "gettxout",
+                      "params": [r["txid"], r["vout"], False]} for r in rows)
+        req = urllib.request.Request(self.url, data=json.dumps(calls).encode(),
+                                    headers={"Content-Type": "application/json", "User-Agent": "SatoshiObservatory/1.0"})
+        with urllib.request.urlopen(req, timeout=15) as response:
+            body = response.read(512_001)
+        if len(body) > 512_000:
+            raise ValueError("Oversized Bitcoin Core response")
+        results = json.loads(body, parse_float=Decimal)
+        if not isinstance(results, list) or any(item.get("error") for item in results):
+            raise ValueError("Bitcoin Core declined the UTXO batch")
+        by_id = {item["id"]: item["result"] for item in results}
+        if by_id.get(-1) != self.anchor["hash"] or len(by_id) != len(calls):
+            raise ValueError("Bitcoin Core checkpoint or response count mismatch")
+        unspent = set()
+        for row in rows:
+            coin = by_id[row["height"]]
+            if coin is None:
+                continue
+            tip = row["height"] + coin["confirmations"] - 1
+            if (coin["coinbase"] is not True or coin["value"] * 100_000_000 != row["valueSats"]
+                    or coin["scriptPubKey"]["hex"] != "41" + row["pubkey"] + "ac"
+                    or tip < self.anchor["height"]
+                    or tip == self.anchor["height"] and coin["bestblock"] != self.anchor["hash"]):
+                raise ValueError("Bitcoin Core UTXO does not match the indexed reward")
+            unspent.add(row["height"])
+        return unspent
 
 
 class Electrum:
